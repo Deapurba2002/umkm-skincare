@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #5f2c82, #49a09d);
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .login-box {
+      background: linear-gradient(135deg, #8e2de2, #4a00e0);
+      padding: 40px;
+      border-radius: 20px;
+      width: 300px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+
+    .login-box h2 {
+      color: #00f0ff;
+      margin-bottom: 30px;
+    }
+
+    .login-box label {
+      display: block;
+      color: #ffffff;
+      text-align: left;
+      margin-bottom: 5px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+    }
+
+    .login-box input::placeholder {
+      color: #ddd;
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(to right, #00f0ff, #00bfff);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .login-box button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <h2>Login</h2>
+    <form action="login.php" method="POST">
+      <label for="email">USERNAME (EMAIL):</label>
+      <input type="email" name="email" id="email" placeholder="Enter your email" required>
+      
+      <label for="password">PASSWORD:</label>
+      <input type="password" name="password" id="password" placeholder="Enter your password" required>
+      
+      <button type="submit">LOGIN</button>
+    </form>
+  </div>
+</body>
+</html>
+
+<h2>CRUD Sederhana dengan Supabase</h2>
+<button id="addBtn">Tambah</button>
+
+<table>
+  <thead>
+    <tr><th>ID</th><th>Judul</th><th>Isi</th></tr>
+  </thead>
+  <tbody id="dataBody"></tbody>
+</table>
+
+<form id="crudForm">
+  <input type="hidden" id="recordId" />
+  <div>
+    <label for="nameInput">Judul:</label><br/>
+    <input type="text" id="nameInput" required />
+  </div>
+  <div style="margin-top:8px;">
+    <label for="emailInput">Isi:</label><br/>
+    <textarea id="emailInput"> </textarea>
+    <!-- <input type="email" id="emailInput" required /> -->
+  </div>
+  <div style="margin-top:15px;">
+    <button type="submit">Simpan</button>
+    <button type="button" id="deleteBtn">Hapus</button>
+    <button type="button" id="cancelBtn">Batal</button>
+  </div>
+</form>
+
+<script type="module">
+// Import Supabase client dari CDN
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+
+const SUPABASE_URL = 'https://zligkbkrxqqbetnwykrq.supabase.co'
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpsaWdrYmtyeHFxYmV0bnd5a3JxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDkyNjM2ODUsImV4cCI6MjA2NDgzOTY4NX0.kDK8_c6qCKKRax4HbHwEbAMwTavhDRWdgqkDtjWWYD8'
+
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+// Elemen DOM
+const addBtn = document.getElementById('addBtn')
+const dataBody = document.getElementById('dataBody')
+const crudForm = document.getElementById('crudForm')
+const recordIdInput = document.getElementById('recordId')
+const nameInput = document.getElementById('nameInput')
+const emailInput = document.getElementById('emailInput')
+const deleteBtn = document.getElementById('deleteBtn')
+const cancelBtn = document.getElementById('cancelBtn')
+
+// Fungsi load data ke tabel
+async function loadData() {
+  const { data, error } = await supabase.from('web').select('*').order('id')
+  if (error) {
+    alert('Error loading data: ' + error.message)
+    return
+  }
+  dataBody.innerHTML = ''
+  data.forEach(row => {
+    const tr = document.createElement('tr')
+    tr.dataset.id = row.id
+    tr.innerHTML = `<td>${row.id}</td><td>${row.judul}</td><td>${row.isi}</td>`
+    tr.addEventListener('click', () => showForm(row))
+    dataBody.appendChild(tr)
+  })
+}
+
+// Tampilkan form, isi dengan data jika ada
+function showForm(data = null) {
+  if (data) {
+    recordIdInput.value = data.id
+    nameInput.value = data.judul
+    emailInput.value = data.isi
+    deleteBtn.style.display = 'inline-block'
+  } else {
+    recordIdInput.value = ''
+    crudForm.reset()
+    deleteBtn.style.display = 'none'
+  }
+  crudForm.style.display = 'block'
+  nameInput.focus()
+}
+
+// Sembunyikan form
+function hideForm() {
+  crudForm.style.display = 'none'
+  recordIdInput.value = ''
+  crudForm.reset()
+}
+
+// Simpan data (insert/update)
+async function saveData(e) {
+  e.preventDefault()
+  const id = recordIdInput.value
+  const judul = nameInput.value.trim()
+  const isi = emailInput.value.trim()
+
+  if (!judul || !isi) {
+    alert('Nama dan Email harus diisi!')
+    return
+  }
+
+  if (id) {
+    // Update
+    const { error } = await supabase.from('web').update({ judul, isi }).eq('id', id)
+    if (error) return alert('Error update: ' + error.message)
+  } else {
+    // Insert
+    const { error } = await supabase.from('web').insert([{ judul, isi }])
+    if (error) return alert('Error insert: ' + error.message)
+  }
+
+  hideForm()
+  loadData()
+}
+
+// Hapus data
+async function deleteData() {
+  const id = recordIdInput.value
+  if (!id) return
+  if (!confirm('Yakin ingin menghapus data ini?')) return
+
+  const { error } = await supabase.from('web').delete().eq('id', id)
+  if (error) return alert('Error hapus: ' + error.message)
+
+  hideForm()
+  loadData()
+}
+
+// Event listeners
+addBtn.addEventListener('click', () => showForm(null))
+crudForm.addEventListener('submit', saveData)
+deleteBtn.addEventListener('click', deleteData)
+cancelBtn.addEventListener('click', hideForm)
+
+// Load data saat halaman siap
+window.addEventListener('DOMContentLoaded', loadData)
+
+</script>
+
+</body>
+</html>
